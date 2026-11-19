@@ -216,6 +216,18 @@ class WorkspaceOut(BaseModel):
 class ColumnLayoutIn(BaseModel):
     hidden: list[str] = Field(default_factory=list)
     extra: list[dict[str, Any]] = Field(default_factory=list)
+    order: list[str] = Field(default_factory=list)
+
+
+class SchemeCreateRequest(BaseModel):
+    name: str
+    profile_type: ProfileType
+    column_layout: dict[str, ColumnLayoutIn] = Field(default_factory=dict)
+
+
+class SchemeUpdateRequest(BaseModel):
+    name: str | None = None
+    column_layout: dict[str, ColumnLayoutIn] | None = None
 
 
 class AttachColumnRequest(BaseModel):

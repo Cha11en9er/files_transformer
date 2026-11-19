@@ -141,6 +141,60 @@ class AttachColumnTest(unittest.TestCase):
         self.assertEqual(next_r[0][-1], "yes")
         self.assertIsNone(next_r[1][-1])
 
+    def test_order_moves_columns_and_keeps_extras(self):
+        items = [
+            {
+                "id": "1",
+                "article": "A",
+                "commercial_data": {},
+                "packing_data": {},
+                "customs_data": {},
+                "extra_columns": {"invoice": {"c1": "yes"}},
+            }
+        ]
+        next_h, next_keys, next_r = apply_sheet_layout(
+            ["No", "Art", "Price", "Color", "Amount"],
+            ["no", "article", "price", "color", "amount"],
+            [[1, "A", 2, "red", 30], [None, "TOTAL:", None, None, 30]],
+            items,
+            {
+                "invoice": {
+                    "hidden": ["color"],
+                    "extra": [{"id": "c1", "title": "Finish / Отделка"}],
+                    "order": ["amount", "price", "extra:c1", "no", "article"],
+                }
+            },
+            "invoice",
+        )
+        self.assertEqual(next_keys, ["amount", "price", "extra:c1", "no", "article"])
+        self.assertEqual(next_h, ["Amount", "Price", "Finish / Отделка", "No", "Art"])
+        self.assertEqual(next_r[0], [30, 2, "yes", 1, "A"])
+
+    def test_order_ignores_unknown_keys_and_keeps_rest_last(self):
+        items = [
+            {"id": "1", "article": "A", "commercial_data": {}, "packing_data": {}, "customs_data": {}}
+        ]
+        next_h, next_keys, next_r = apply_sheet_layout(
+            ["No", "Art", "Price"],
+            ["no", "article", "price"],
+            [[1, "A", 2], [None, "TOTAL:", None]],
+            items,
+            {"invoice": {"order": ["price", "ghost"]}},
+            "invoice",
+        )
+        self.assertEqual(next_keys, ["price", "no", "article"])
+        self.assertEqual(next_r[0], [2, 1, "A"])
+
+    def test_empty_order_keeps_natural_sequence(self):
+        items = [
+            {"id": "1", "article": "A", "commercial_data": {}, "packing_data": {}, "customs_data": {}}
+        ]
+        next_h, next_keys, next_r = apply_sheet_layout(
+            ["No", "Art"], ["no", "article"], [[1, "A"]], items, None, "invoice"
+        )
+        self.assertEqual(next_keys, ["no", "article"])
+        self.assertEqual(next_r[0], [1, "A"])
+
 
 class TotalLabelTest(unittest.TestCase):
     def test_three_roles_share_one_total_label(self):

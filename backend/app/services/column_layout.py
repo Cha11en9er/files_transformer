@@ -180,7 +180,26 @@ def layout_for(column_layout: dict[str, Any] | None, role: str) -> dict[str, Any
     raw = (column_layout or {}).get(role) or {}
     extra = list(raw.get("extra") or [])
     hidden = [str(item) for item in (raw.get("hidden") or [])]
-    return {"hidden": hidden, "extra": extra}
+    order = [str(item) for item in (raw.get("order") or [])]
+    return {"hidden": hidden, "extra": extra, "order": order}
+
+
+def _apply_column_order(
+    headers: list[str], keys: list[str], rows: list[list[Any]], order: list[str]
+) -> tuple[list[str], list[str], list[list[Any]]]:
+    """Columns named in `order` go first in that order, the rest keep their sequence."""
+    if not order:
+        return headers, keys, rows
+    rank = {key: index for index, key in enumerate(order)}
+    indexes = list(range(len(keys)))
+    indexes.sort(key=lambda i: (0, rank[keys[i]]) if keys[i] in rank else (1, i))
+    if indexes == list(range(len(keys))):
+        return headers, keys, rows
+    return (
+        [headers[i] for i in indexes],
+        [keys[i] for i in indexes],
+        [[row[i] if i < len(row) else None for i in indexes] for row in rows],
+    )
 
 
 def extra_value(item: dict[str, Any] | None, role: str, column_id: str) -> Any:
@@ -268,6 +287,7 @@ def apply_sheet_layout(
         for row in next_rows:
             item = _row_item(row, items)
             row.append(extra_value(item, role, column_id))
+    next_headers, next_keys, next_rows = _apply_column_order(next_headers, next_keys, next_rows, layout["order"])
     if prune_empty:
         next_headers, next_keys, next_rows = prune_empty_columns(next_headers, next_keys, next_rows)
     return next_headers, next_keys, next_rows
