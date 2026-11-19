@@ -93,6 +93,17 @@
           <button type="button" class="btn primary" id="btn-export">Сформировать Excel</button>
         </div>
       </div>
+      <div class="scheme-bar" id="scheme-bar">
+        <label class="scheme-label">Схема выгрузки
+          <select id="scheme-select">
+            <option value="">— не выбрана —</option>
+          </select>
+        </label>
+        <button type="button" class="btn" id="btn-scheme-save" title="Сохранить текущий набор и порядок столбцов как схему">Сохранить как схему</button>
+        <button type="button" class="btn" id="btn-scheme-update" disabled title="Записать текущую разметку в выбранную схему">Обновить схему</button>
+        <button type="button" class="btn danger" id="btn-scheme-delete" disabled title="Удалить выбранную схему">Удалить схему</button>
+        <span class="scheme-hint">Схема запоминает скрытые, добавленные и переставленные столбцы всех вкладок.</span>
+      </div>
       <p id="history-dirty" class="status history-dirty hidden" aria-live="polite"></p>
       <div id="export-result" class="status export-status" aria-live="polite"></div>
 
@@ -233,6 +244,20 @@
       <div class="actions">
         <button type="button" class="btn" id="column-delete-cancel">Отмена</button>
         <button type="submit" class="btn primary">Удалить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="scheme-save-dialog">
+    <form method="dialog" class="dialog-form" id="scheme-save-form">
+      <h3>Сохранить схему выгрузки</h3>
+      <p class="hint">В схему войдут скрытые, добавленные и переставленные столбцы всех вкладок. Потом её можно выбрать для похожего комплекта этого поставщика.</p>
+      <label>Название схемы
+        <input id="scheme-name" type="text" maxlength="120" required autocomplete="off" placeholder="Например: Поставщик А" />
+      </label>
+      <div class="actions">
+        <button type="button" class="btn" id="scheme-save-cancel">Отмена</button>
+        <button type="submit" class="btn primary" id="scheme-save-ok">Сохранить</button>
       </div>
     </form>
   </dialog>

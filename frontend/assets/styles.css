@@ -435,6 +435,21 @@ a.btn.primary:hover {
 }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .workspace-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 12px; flex-wrap: wrap; }
+.scheme-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #d0d4dc);
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.06);
+}
+.scheme-label { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.scheme-label select { max-width: 220px; }
+.scheme-hint { font-size: 11px; color: var(--muted); }
+.col-move-group { display: inline-flex; gap: 1px; }
 .ws-title-wrap {
   display: grid;
   gap: 4px;

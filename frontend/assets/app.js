@@ -60,6 +60,9 @@ const state = {
   sessionLocked: false,
   role: "invoice",
   columnLayout: emptyColumnLayout(),
+  schemes: [],
+  schemeId: null,
+  schemesProfile: "",
   roleColumns: null,
   roleColumnsKey: "",
   pendingDelete: null,
@@ -2263,6 +2266,17 @@ function visibleRoleColumns() {
       extra: true,
     });
   });
+  const order = layout.order || [];
+  if (order.length) {
+    const rank = new Map(order.map((key, index) => [key, index]));
+    const natural = new Map(cols.map((col, index) => [col.key, index]));
+    cols.sort((a, b) => {
+      const ra = rank.has(a.key) ? rank.get(a.key) : order.length;
+      const rb = rank.has(b.key) ? rank.get(b.key) : order.length;
+      if (ra !== rb) return ra - rb;
+      return (natural.get(a.key) ?? 0) - (natural.get(b.key) ?? 0);
+    });
+  }
   return cols;
 }
 
@@ -3081,6 +3095,7 @@ function renderWorkspace() {
     .finally(() => {
       paintItemsTable();
       setExcelView(state.excelView, { refresh: state.excelView });
+      loadSchemes();
     });
 }
 
@@ -3097,7 +3112,7 @@ function paintItemsTable() {
     ...cols.map(
       (col) =>
         `<th class="${col.kind === "num" ? "num" : col.kind === "money" ? "money" : ""}" data-col-key="${escapeHtml(col.key)}">
-          <span class="th-inner">${escapeHtml(col.title)}<button type="button" class="col-action" data-col-delete="${escapeHtml(col.key)}" aria-label="Удалить столбец">×</button></span>
+          <span class="th-inner">${escapeHtml(col.title)}<span class="col-move-group"><button type="button" class="col-action col-move" data-col-move-left="${escapeHtml(col.key)}" aria-label="Сдвинуть столбец влево" title="Сдвинуть столбец влево">◀</button><button type="button" class="col-action col-move" data-col-move-right="${escapeHtml(col.key)}" aria-label="Сдвинуть столбец вправо" title="Сдвинуть столбец вправо">▶</button></span><button type="button" class="col-action" data-col-delete="${escapeHtml(col.key)}" aria-label="Удалить столбец">×</button></span>
         </th>`
     ),
     `<th>Отметки</th>`,
@@ -3182,6 +3197,20 @@ $("#items-table")?.addEventListener("click", (e) => {
     askDeleteColumn(del.dataset.colDelete);
     return;
   }
+  const moveLeft = e.target.closest("[data-col-move-left]");
+  if (moveLeft) {
+    e.preventDefault();
+    e.stopPropagation();
+    moveColumn(moveLeft.dataset.colMoveLeft, -1);
+    return;
+  }
+  const moveRight = e.target.closest("[data-col-move-right]");
+  if (moveRight) {
+    e.preventDefault();
+    e.stopPropagation();
+    moveColumn(moveRight.dataset.colMoveRight, 1);
+    return;
+  }
   if (e.target.closest(".cell-short, .cell-hide")) return;
   const row = e.target.closest("tbody tr.item-row");
   if (!row?.dataset.id) return;
@@ -3251,6 +3280,163 @@ $("#column-add-form")?.addEventListener("submit", (e) => {
   $("#column-add-dialog")?.close();
 });
 $("#column-add-cancel")?.addEventListener("click", () => $("#column-add-dialog")?.close());
+
+function moveColumn(key, dir) {
+  if (!state.workspace) return;
+  const role = state.role || "invoice";
+  const layout = state.columnLayout[role] || { hidden: [], extra: [], order: [] };
+  const keys = visibleRoleColumns().map((col) => col.key);
+  const index = keys.indexOf(key);
+  const swapWith = index + dir;
+  if (index < 0 || swapWith < 0 || swapWith >= keys.length) return;
+  [keys[index], keys[swapWith]] = [keys[swapWith], keys[index]];
+  layout.order = keys;
+  state.columnLayout[role] = layout;
+  paintItemsTable();
+  markDirty("Столбец переставлен. Сохрани в историю или в схему выгрузки.");
+}
+
+// --- Схемы выгрузки: набор и порядок столбцов на профиль ---
+
+function currentSchemeProfile() {
+  return String(state.workspace?.profile_type || "").toUpperCase() || "18233";
+}
+
+function deepCopyLayout(layout) {
+  return JSON.parse(JSON.stringify(layout || {}));
+}
+
+function syncSchemeBar() {
+  const select = $("#scheme-select");
+  if (!select) return;
+  const current = state.schemeId;
+  select.innerHTML = "";
+  const blank = document.createElement("option");
+  blank.value = "";
+  blank.textContent = "— не выбрана —";
+  select.appendChild(blank);
+  state.schemes.forEach((scheme) => {
+    const option = document.createElement("option");
+    option.value = scheme.id;
+    option.textContent = scheme.name;
+    select.appendChild(option);
+  });
+  select.value = current && state.schemes.some((scheme) => scheme.id === current) ? current : "";
+  if (!select.value) state.schemeId = null;
+  const picked = Boolean(select.value);
+  $("#btn-scheme-update").disabled = !picked;
+  $("#btn-scheme-delete").disabled = !picked;
+}
+
+async function loadSchemes() {
+  const profile = currentSchemeProfile();
+  if (state.workspace && state.schemesProfile === profile) {
+    syncSchemeBar();
+    return;
+  }
+  try {
+    const data = await api(`/api/v1/schemes/?profile_type=${encodeURIComponent(profile)}`);
+    state.schemes = data.items || [];
+  } catch {
+    state.schemes = [];
+  }
+  state.schemesProfile = profile;
+  syncSchemeBar();
+}
+
+function applyScheme(scheme) {
+  if (!scheme) return;
+  state.columnLayout = deepCopyLayout(scheme.column_layout);
+  paintItemsTable();
+  setExcelView(state.excelView, { refresh: state.excelView });
+  markDirty(`Схема «${scheme.name}» применена. Проверь таблицу, затем сохрани в историю или сформируй Excel.`);
+  showToast(`Схема «${scheme.name}» применена`, { kind: "ok" });
+}
+
+$("#scheme-select")?.addEventListener("change", (e) => {
+  const id = e.target.value;
+  state.schemeId = id || null;
+  syncSchemeBar();
+  const scheme = state.schemes.find((item) => item.id === id);
+  if (scheme) applyScheme(scheme);
+});
+
+$("#btn-scheme-save")?.addEventListener("click", () => {
+  if (!state.workspace) return;
+  const input = $("#scheme-name");
+  if (input) {
+    const selected = state.schemes.find((item) => item.id === state.schemeId);
+    input.value = selected ? selected.name : "";
+  }
+  openDialog($("#scheme-save-dialog"));
+});
+
+$("#scheme-save-cancel")?.addEventListener("click", () => $("#scheme-save-dialog")?.close());
+
+$("#scheme-save-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!state.workspace) return;
+  const name = ($("#scheme-name")?.value || "").trim();
+  if (!name) return;
+  const btn = $("#scheme-save-ok");
+  if (btn) btn.disabled = true;
+  try {
+    const created = await api("/api/v1/schemes/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        profile_type: currentSchemeProfile(),
+        column_layout: state.columnLayout,
+      }),
+    });
+    state.schemeId = created.id;
+    state.schemesProfile = "";
+    await loadSchemes();
+    $("#scheme-save-dialog")?.close();
+    showToast(`Схема «${name}» сохранена`, { kind: "ok" });
+    markDirty(`Схема «${name}» сохранена. Она применяется к комплектам профиля ${currentSchemeProfile()}.`);
+  } catch (err) {
+    showToast(String(err.message || err), { kind: "err" });
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+$("#btn-scheme-update")?.addEventListener("click", async () => {
+  if (!state.schemeId || !state.workspace) return;
+  const scheme = state.schemes.find((item) => item.id === state.schemeId);
+  if (!scheme) return;
+  try {
+    await api(`/api/v1/schemes/${encodeURIComponent(state.schemeId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ column_layout: state.columnLayout }),
+    });
+    state.schemesProfile = "";
+    await loadSchemes();
+    showToast(`Схема «${scheme.name}» обновлена`, { kind: "ok" });
+    markDirty(`Схема «${scheme.name}» обновлена по текущей таблице.`);
+  } catch (err) {
+    showToast(String(err.message || err), { kind: "err" });
+  }
+});
+
+$("#btn-scheme-delete")?.addEventListener("click", async () => {
+  if (!state.schemeId) return;
+  const scheme = state.schemes.find((item) => item.id === state.schemeId);
+  if (!scheme) return;
+  if (!window.confirm(`Удалить схему «${scheme.name}»?`)) return;
+  try {
+    await api(`/api/v1/schemes/${encodeURIComponent(state.schemeId)}`, { method: "DELETE" });
+    state.schemeId = null;
+    state.schemesProfile = "";
+    await loadSchemes();
+    showToast(`Схема «${scheme.name}» удалена`, { kind: "ok" });
+  } catch (err) {
+    showToast(String(err.message || err), { kind: "err" });
+  }
+});
 
 function sourceColumnHeaders(file) {
   const fromFile = file?.headers || [];
