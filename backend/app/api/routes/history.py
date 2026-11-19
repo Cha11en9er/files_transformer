@@ -151,7 +151,7 @@ def save_history(payload: HistorySaveRequest, request: Request) -> dict[str, Any
 @router.post("/{history_id}/export")
 def export_history(history_id: str, payload: ExportRequest, request: Request) -> Response:
     # Lazy import: shipments also imports history_store; avoid cycle at module load.
-    from app.api.routes.shipments import _zip_response, build_export_zip
+    from app.api.routes.shipments import _sql_response, _zip_response, build_export_zip, build_sql_script
 
     hid = (history_id or "").strip()
     user = _user(request)
@@ -171,6 +171,10 @@ def export_history(history_id: str, payload: ExportRequest, request: Request) ->
         "recognition": payload.recognition or {},
     }
     history_store.save_workspace(hid, workspace, title=payload.title)
+    if (payload.format or "").lower() == "sql":
+        data, filename = build_sql_script(payload)
+        _audit_shipment(user, "export_sql", existing, filename)
+        return _sql_response(data, filename)
     data, filename = build_export_zip(payload)
     stored = history_store.store_export_zip(hid, data, filename=filename)
     if stored is None:

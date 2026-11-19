@@ -274,6 +274,24 @@ def set_role(user_id: str, role: str) -> dict[str, Any]:
     return user
 
 
+def delete_user(user_id: str) -> None:
+    """Совсем удалить учётку. Только админ (проверка в роуте); последний активный админ неснимаем.
+
+    Поставки и записи журнала остаются: в них хранится логин строкой, а не ссылкой.
+    """
+    init_db()
+    with _db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None:
+            raise AuthError("Пользователь не найден", 404)
+        if row["role"] == "admin" and not row["blocked"]:
+            if _active_admins(conn, except_id=user_id) < 1:
+                raise AuthError("Нельзя удалить последнего активного администратора")
+        # Сессии ссылаются на users внешним ключом: сначала сессии, потом учётка.
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+
+
 def set_password(user_id: str, password: str) -> dict[str, Any]:
     password_text = validate_password(password)
     init_db()

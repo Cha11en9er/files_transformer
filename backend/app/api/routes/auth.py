@@ -177,6 +177,20 @@ def change_role(user_id: str, payload: RoleIn, request: Request) -> dict[str, An
     return {"user": _public(user)}
 
 
+@router.delete("/users/{user_id}")
+def delete_user(user_id: str, request: Request) -> dict[str, Any]:
+    actor = require_admin(request)
+    victim = auth_store.get_user(user_id)
+    if victim is None:
+        _raise(AuthError("Пользователь не найден", 404))
+    try:
+        auth_store.delete_user(user_id)
+    except AuthError as exc:
+        _raise(exc)
+    auth_store.record_audit(actor, "user_deleted", detail=victim["login"])
+    return {"ok": True}
+
+
 @router.get("/audit")
 def audit(
     request: Request,

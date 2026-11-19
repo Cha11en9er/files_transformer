@@ -49,6 +49,7 @@ async function loadUsers() {
               <button type="button" class="btn tiny" data-act="role">${user.role === "admin" ? "Сделать рабочим" : "Сделать админом"}</button>
               <button type="button" class="btn tiny" data-act="block">${user.blocked ? "Разблокировать" : "Заблокировать"}</button>
               <button type="button" class="btn tiny" data-act="password">Пароль</button>
+              <button type="button" class="btn tiny danger" data-act="delete" title="Удалить учётку совсем. Поставки и журнал остаются, вход у человека пропадает сразу.">Удалить</button>
             </div>
           </div>
         </article>`;
@@ -85,6 +86,20 @@ $("#user-list").addEventListener("click", async (event) => {
   const id = card.dataset.userId;
   showError("");
   const act = button.dataset.act;
+  if (act === "delete") {
+    const login = card.querySelector("strong")?.textContent || "";
+    if (!window.confirm(`Удалить учётку ${login} совсем? Войти этот человек больше не сможет. Поставки и журнал останутся.`)) return;
+    const res = await fetch(`/api/v1/auth/users/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      credentials: "same-origin",
+    });
+    if (!res.ok) {
+      showError(await readError(res));
+      return;
+    }
+    await loadUsers();
+    return;
+  }
   let res;
   if (act === "password") {
     const password = window.prompt("Новый пароль (от 5 символов)");

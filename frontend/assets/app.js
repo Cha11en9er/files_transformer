@@ -4137,6 +4137,50 @@ $("#btn-export").addEventListener("click", async () => {
   }
 });
 
+$("#btn-export-sql")?.addEventListener("click", async () => {
+  const btn = $("#btn-export-sql");
+  const box = $("#export-result");
+  if (!state.workspace) {
+    box.textContent = "Сначала загрузите и обработайте документы.";
+    showToast("Сначала загрузите и обработайте документы", { kind: "info" });
+    return;
+  }
+  btn.disabled = true;
+  const prevLabel = btn.textContent;
+  btn.textContent = "Формирование…";
+  box.textContent = "Формирование SQL…";
+  try {
+    const sqlName = await exportSql();
+    box.textContent = `Файл сохранен: ${sqlName}`;
+    showToast("SQL сформирован", { kind: "ok" });
+  } catch (err) {
+    box.textContent = `Ошибка экспорта: ${err.message}`;
+    showToast(`Ошибка экспорта: ${humanizeClientError(err.message)}`, { kind: "error", ms: 5200 });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevLabel;
+  }
+});
+
+async function exportSql() {
+  const payload = { ...exportPayload(), format: "sql" };
+  const hid = state.historyId || state.workspace?.history_id || state.workspace?.id;
+  const url = hid ? `/api/v1/history/${encodeURIComponent(hid)}/export` : "/api/v1/shipments/export";
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || res.statusText);
+  }
+  const text = await res.text();
+  const sqlName = `${state.workspace.title || "export"}.sql`;
+  await downloadBlob(new Blob([text], { type: "application/sql" }), sqlName);
+  return sqlName;
+}
+
 function onTitleEdited(event) {
   const value = (event.target.value || "").trim();
   if (state.workspace && value) {

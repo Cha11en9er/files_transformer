@@ -1494,8 +1494,44 @@ def _zip_response(data: bytes, filename: str) -> Response:
     )
 
 
+def build_sql_script(payload: ExportRequest) -> tuple[bytes, str]:
+    """SQL INSERT-скрипт из того же превью, что видит оператор и получает zip."""
+    from app.services.export_sql import build_sql_export
+
+    items = [item.model_dump(mode="json") for item in payload.items]
+    header = export_header_fields(payload.header_fields or {}, items)
+    title = resolve_shipment_title(payload.title, header)
+    safe_title = safe_export_stem(title)
+    preview = build_export_preview(
+        items,
+        profile_type=payload.profile_type.value,
+        header=header,
+        shipment_title=title,
+        column_layout=_column_layout(payload),
+    )
+    script = build_sql_export(preview, title=title, header_fields=header)
+    return script.encode("utf-8-sig"), f"{safe_title}.sql"
+
+
+def _sql_response(data: bytes, filename: str) -> Response:
+    ascii_name = filename.encode("ascii", "replace").decode("ascii").replace("?", "_")
+    if not ascii_name.lower().endswith(".sql"):
+        ascii_name = "export.sql"
+    from urllib.parse import quote
+
+    disposition = f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename)}"
+    return Response(
+        content=data,
+        media_type="application/sql",
+        headers={"Content-Disposition": disposition},
+    )
+
+
 @router.post("/export")
 def export_workspace(payload: ExportRequest) -> Response:
+    if (payload.format or "").lower() == "sql":
+        data, filename = build_sql_script(payload)
+        return _sql_response(data, filename)
     data, filename = build_export_zip(payload)
     return _zip_response(data, filename)
 

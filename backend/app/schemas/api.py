@@ -243,6 +243,8 @@ class ExportRequest(BaseModel):
     items: list[ItemOut] = Field(default_factory=list)
     column_layout: dict[str, ColumnLayoutIn] = Field(default_factory=dict)
     recognition: dict[str, Any] = Field(default_factory=dict)
+    # Формат выгрузки: xlsx (zip с книгами) или sql (INSERT-скрипт по тем же таблицам).
+    format: str = "xlsx"
 
 
 class PermitCandidate(BaseModel):
