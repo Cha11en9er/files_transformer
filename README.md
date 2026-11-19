@@ -63,6 +63,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8010
 | `OPENCODE_MODEL` / `_1` / `_2` | Модели вердикта |
 | `MODEL_INPUTS_ROOT` | Куда класть копии загрузок для модели |
 | `MODEL_INPUTS_TTL_H` | Через сколько часов чистить `postavka_*` (по умолчанию 24) |
+| `SCHEMES_ROOT` | Где лежат схемы выгрузки (по умолчанию `backend/data/schemes`) |
 | `ALLOW_SKIP_MODEL` | `0` на бою; `1` только для отладки без модели |
 | `VERDICT_PROMPT` | `full` — полный промпт вердикта |
 | `OPENCODE_TIMEOUT_S` | `0` — ждать ответ модели без обрыва |
