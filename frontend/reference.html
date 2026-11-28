@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Справочники</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=62" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div>
+        <p class="brand">Таможенные документы</p>
+        <h1>Справочники</h1>
+      </div>
+      <div class="top-actions">
+        <a class="btn" href="/">К рабочему месту</a>
+      </div>
+    </header>
+
+    <section class="panel">
+      <h2>Фирмы-клиенты</h2>
+      <p class="hint">Один инвойс — одно юрлицо. Старые поставки привязываются вручную в истории. Письма на согласование кодов сейчас не отправляются, почта фирмы только хранится.</p>
+      <form class="history-filters" id="firm-form">
+        <label><span class="upload-label">Название</span><input id="firm-name" required autocomplete="off" /></label>
+        <label><span class="upload-label">Почта</span><input id="firm-email" type="email" autocomplete="off" /></label>
+        <button class="btn primary" type="submit">Добавить фирму</button>
+      </form>
+      <div id="firm-list"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Ставки</h2>
+      <p class="hint">Пошлина, НДС и акциз вводятся руками. Если кода строки нет в этом списке, поле ставки пустое, строка подсвечивается, инвойс нельзя акцептовать.</p>
+      <form class="history-filters" id="rate-form">
+        <label><span class="upload-label">Код ТН ВЭД</span><input id="rate-code" required autocomplete="off" /></label>
+        <label><span class="upload-label">Пошлина</span><input id="rate-duty" autocomplete="off" /></label>
+        <label><span class="upload-label">НДС</span><input id="rate-vat" autocomplete="off" /></label>
+        <label><span class="upload-label">Акциз</span><input id="rate-excise" autocomplete="off" /></label>
+        <button class="btn primary" type="submit">Записать ставку</button>
+      </form>
+      <div id="rate-list"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Шапка и подвал</h2>
+      <p class="hint">Текст шаблона хранится здесь. В Excel он пока не подставляется: образца печати ещё нет. Править может только администратор. У разных клиентов и типов груза шаблон может отличаться.</p>
+      <form class="stack-form" id="template-form">
+        <label>Название <input id="tpl-name" autocomplete="off" /></label>
+        <label>Заметка по грузу <input id="tpl-cargo" autocomplete="off" /></label>
+        <label>Шапка <textarea id="tpl-header" rows="3"></textarea></label>
+        <label>Подвал <textarea id="tpl-footer" rows="3"></textarea></label>
+        <button class="btn primary" type="submit">Сохранить шаблон</button>
+      </form>
+      <p class="status" id="tpl-note"></p>
+      <div id="tpl-list"></div>
+    </section>
+  </div>
+  <script src="/assets/auth.js?v=2"></script>
+  <script src="/assets/reference.js?v=1"></script>
+</body>
+</html>

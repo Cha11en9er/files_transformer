@@ -66,6 +66,14 @@
       location.replace("/login");
     });
     slot.appendChild(out);
+    if (!document.getElementById("nav-reference")) {
+      const ref = document.createElement("a");
+      ref.id = "nav-reference";
+      ref.className = "btn";
+      ref.href = "/reference";
+      ref.textContent = "Справочники";
+      slot.insertBefore(ref, chip);
+    }
     document.body.dataset.role = user.role || "worker";
   }
 

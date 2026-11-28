@@ -10,11 +10,13 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.deps import user_from_request
 from app.api.routes.auth import router as auth_router
+from app.api.routes.desk import router as desk_router
 from app.api.routes.history import router as history_router
 from app.api.routes.schemes import router as schemes_router
 from app.api.routes.shipments import router as shipments_router
 from app.parsing.user_messages import humanize_exception
 from app.services.auth_store import init_db as init_auth_db
+from app.services.desk import init_db as init_catalog_db
 from app.services.history_store import init_history_db
 from app.services.opencode_review import ping_opencode, probe_opencode
 from app.services.scheme_store import init_schemes_db
@@ -47,6 +49,7 @@ def create_app() -> FastAPI:
     app.include_router(shipments_router)
     app.include_router(history_router)
     app.include_router(schemes_router)
+    app.include_router(desk_router)
     try:
         init_history_db()
     except OSError:
@@ -57,6 +60,10 @@ def create_app() -> FastAPI:
         pass
     try:
         init_schemes_db()
+    except OSError:
+        pass
+    try:
+        init_catalog_db()
     except OSError:
         pass
 
@@ -123,6 +130,10 @@ def create_app() -> FastAPI:
         @app.get("/audit")
         def audit_page(request: Request):
             return _gate(request, "audit.html", admin=True)
+
+        @app.get("/reference")
+        def reference_page(request: Request):
+            return _gate(request, "reference.html")
 
     return app
 

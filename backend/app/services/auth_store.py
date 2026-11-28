@@ -535,6 +535,17 @@ def list_audit(*, login: str = "", query: str = "", date_from: str = "", date_to
     return [groups[key] for key in order]
 
 
+def purge_audit_older_than(*, days: int = 365) -> int:
+    """Удаляет только записи журнала старше срока. Поставки не трогает."""
+    if days < 30:
+        raise AuthError("Срок журнала не короче 30 дней")
+    cutoff = _iso(_now() - timedelta(days=days))
+    init_db()
+    with _db() as conn:
+        cur = conn.execute("DELETE FROM audit_events WHERE created_at < ?", (cutoff,))
+        return int(cur.rowcount or 0)
+
+
 def can_see_shipment(user: dict[str, Any], item: dict[str, Any]) -> bool:
     if user.get("role") == "admin":
         return True

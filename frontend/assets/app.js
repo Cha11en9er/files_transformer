@@ -3005,6 +3005,7 @@ function renderWorkspace() {
   applyShipmentTitle(ws.title);
   $("#ws-meta").textContent =
     `${PROFILE_RU[ws.profile_type] || ws.profile_type} · ${STATUS_RU[ws.status] || ws.status} · ${(ws.items || []).length} позиций`;
+  if (window.ftRefreshDesk) window.ftRefreshDesk();
 
   const badges = $("#files-badges");
   badges.innerHTML = "";
@@ -4355,3 +4356,4 @@ refreshOpenCodeStatus();
 setInterval(() => refreshOpenCodeStatus(), 15000);
 pipeline.idle();
 maybeOpenHistoryFromQuery();
+window.ftApp = { state, markDirty, showToast, api, renderWorkspace };

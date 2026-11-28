@@ -11,6 +11,8 @@ const ACTION_RU = {
   user_blocked: "заблокировал",
   user_unblocked: "разблокировал",
   role_set: "сменил роль",
+  user_deleted: "удалил учётку",
+  audit_purged: "почистил журнал старше года",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -109,3 +111,15 @@ $("#audit-list").addEventListener("click", (event) => {
 });
 applyPreset();
 loadAudit();
+
+$("#audit-purge")?.addEventListener("click", async () => {
+  if (!window.confirm("Удалить из журнала записи старше года? Поставки останутся.")) return;
+  const res = await fetch("/api/v1/auth/audit/purge", { method: "POST", credentials: "same-origin" });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    alert(body.detail || "Не удалось почистить журнал");
+    return;
+  }
+  alert(`Удалено записей: ${body.deleted || 0}`);
+  loadAudit();
+});

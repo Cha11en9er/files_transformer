@@ -77,6 +77,11 @@ def init_history_db() -> None:
             conn.execute("ALTER TABLE shipments ADD COLUMN owner_user_id TEXT NOT NULL DEFAULT ''")
         if "owner_login" not in cols:
             conn.execute("ALTER TABLE shipments ADD COLUMN owner_login TEXT NOT NULL DEFAULT ''")
+        cols = {str(row[1]) for row in conn.execute("PRAGMA table_info(shipments)")}
+        if "firm_id" not in cols:
+            conn.execute("ALTER TABLE shipments ADD COLUMN firm_id TEXT NOT NULL DEFAULT ''")
+        if "firm_name" not in cols:
+            conn.execute("ALTER TABLE shipments ADD COLUMN firm_name TEXT NOT NULL DEFAULT ''")
 
 
 def _invoice_from_workspace(workspace: dict[str, Any] | None) -> str:
@@ -333,7 +338,7 @@ def list_shipments(*, owner_user_id: str | None = None) -> list[dict[str, Any]]:
     sql = """
             SELECT id, title, profile_type, created_at, updated_at,
                    source_bytes, export_bytes, source_count, export_count, invoice_no,
-                   owner_user_id, owner_login
+                   owner_user_id, owner_login, firm_id, firm_name
             FROM shipments
         """
     args: tuple[Any, ...] = ()
@@ -354,6 +359,8 @@ def list_shipments(*, owner_user_id: str | None = None) -> list[dict[str, Any]]:
         item["owner_user_id"] = str(item.get("owner_user_id") or "")
         item["owner_login"] = str(item.get("owner_login") or "")
         item["owner_unknown"] = not item["owner_user_id"]
+        item["firm_id"] = str(item.get("firm_id") or "")
+        item["firm_name"] = str(item.get("firm_name") or "")
         item["total_bytes"] = int(item["source_bytes"] or 0) + int(item["export_bytes"] or 0)
         out.append(item)
     return out
@@ -379,8 +386,8 @@ def get_shipment(shipment_id: str) -> dict[str, Any] | None:
                 INSERT OR REPLACE INTO shipments (
                     id, title, profile_type, created_at, updated_at,
                     source_bytes, export_bytes, source_count, export_count, invoice_no,
-                    owner_user_id, owner_login
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    owner_user_id, owner_login, firm_id, firm_name
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     sid,
@@ -395,6 +402,8 @@ def get_shipment(shipment_id: str) -> dict[str, Any] | None:
                     str(meta.get("invoice_no") or ""),
                     str(meta.get("owner_user_id") or ""),
                     str(meta.get("owner_login") or ""),
+                    str(meta.get("firm_id") or ""),
+                    str(meta.get("firm_name") or ""),
                 ),
             )
             row = conn.execute("SELECT * FROM shipments WHERE id = ?", (sid,)).fetchone()
@@ -410,6 +419,8 @@ def get_shipment(shipment_id: str) -> dict[str, Any] | None:
     item["owner_user_id"] = str(item.get("owner_user_id") or meta.get("owner_user_id") or "")
     item["owner_login"] = str(item.get("owner_login") or meta.get("owner_login") or "")
     item["owner_unknown"] = not item["owner_user_id"]
+    item["firm_id"] = str(item.get("firm_id") or meta.get("firm_id") or "")
+    item["firm_name"] = str(item.get("firm_name") or meta.get("firm_name") or "")
     item["created_at_moscow"] = moscow_label(item["created_at"])
     item["updated_at_moscow"] = moscow_label(item["updated_at"])
     item["updated_date_moscow"] = moscow_date(item["updated_at"])
@@ -422,6 +433,149 @@ def get_shipment(shipment_id: str) -> dict[str, Any] | None:
     item["exports"] = _list_files(_exports_dir(sid), "exports")
     item["workspace"] = workspace
     return item
+
+
+def shipments_with_firm(firm_id: str) -> int:
+    init_history_db()
+    fid = str(firm_id or "").strip()
+    if not fid:
+        return 0
+    with _db() as conn:
+        row = conn.execute("SELECT COUNT(*) AS n FROM shipments WHERE firm_id = ?", (fid,)).fetchone()
+    return int(row["n"] if row else 0)
+
+
+def bind_firm(shipment_id: str, firm_id: str, firm_name: str) -> dict[str, Any] | None:
+    """Привязать одну фирму к инвойсу. updated_at и workspace.json не меняются."""
+    sid = str(shipment_id or "").strip()
+    if not sid or get_shipment(sid) is None:
+        return None
+    fid = str(firm_id or "").strip()
+    name = str(firm_name or "").strip()
+    meta_path = _meta_path(sid)
+    meta = _read_json(meta_path) if meta_path.is_file() else {"id": sid}
+    meta["firm_id"] = fid
+    meta["firm_name"] = name
+    _write_json(meta_path, meta)
+    with _db() as conn:
+        conn.execute(
+            "UPDATE shipments SET firm_id = ?, firm_name = ? WHERE id = ?",
+            (fid, name, sid),
+        )
+    return get_shipment(sid)
+
+
+_CLASSIFICATION_KEYS = ("rate_basis", "rate_date", "rate_value", "rate_code", "accept_status", "template_id")
+
+
+def _classification_path(shipment_id: str) -> Path:
+    return _shipment_dir(shipment_id) / "classification.json"
+
+
+def get_classification(shipment_id: str) -> dict[str, str]:
+    blank = {key: "" for key in _CLASSIFICATION_KEYS}
+    path = _classification_path(shipment_id)
+    if not path.is_file():
+        return blank
+    try:
+        raw = _read_json(path)
+    except (OSError, json.JSONDecodeError):
+        return blank
+    if not isinstance(raw, dict):
+        return blank
+    for key in _CLASSIFICATION_KEYS:
+        blank[key] = str(raw.get(key) or "")
+    return blank
+
+
+def save_classification(shipment_id: str, patch: dict[str, Any]) -> dict[str, str] | None:
+    """Боковой файл поставки. Историю строк и updated_at не двигает."""
+    sid = str(shipment_id or "").strip()
+    if not sid or get_shipment(sid) is None:
+        return None
+    current = get_classification(sid)
+    for key in _CLASSIFICATION_KEYS:
+        if key in patch:
+            current[key] = str(patch.get(key) or "").strip()
+    _write_json(_classification_path(sid), current)
+    return current
+
+
+def _permits_dir(shipment_id: str) -> Path:
+    return _shipment_dir(shipment_id) / "permits"
+
+
+def list_permits(shipment_id: str) -> list[dict[str, Any]]:
+    return _list_files(_permits_dir(shipment_id), "permits")
+
+
+def save_permit(shipment_id: str, filename: str, data: bytes) -> dict[str, Any] | None:
+    sid = str(shipment_id or "").strip()
+    if not sid or get_shipment(sid) is None:
+        return None
+    folder = _permits_dir(sid)
+    folder.mkdir(parents=True, exist_ok=True)
+    name = _unique_name(folder, filename)
+    target = folder / name
+    target.write_bytes(data)
+    return {"name": name, "bytes": len(data)}
+
+
+def delete_permit(shipment_id: str, name: str) -> bool:
+    sid = str(shipment_id or "").strip()
+    file_name = Path(str(name or "").replace("\\", "/")).name
+    if not sid or not file_name or file_name in {".", ".."}:
+        return False
+    folder = _permits_dir(sid)
+    path = (folder / file_name).resolve()
+    try:
+        path.relative_to(folder.resolve())
+    except ValueError:
+        return False
+    if not path.is_file():
+        return False
+    path.unlink(missing_ok=True)
+    return True
+
+
+def resolve_permit(shipment_id: str, name: str) -> Path | None:
+    sid = str(shipment_id or "").strip()
+    file_name = Path(str(name or "").replace("\\", "/")).name
+    if not sid or not file_name or file_name in {".", ".."}:
+        return None
+    folder = _permits_dir(sid)
+    path = (folder / file_name).resolve()
+    try:
+        path.relative_to(folder.resolve())
+    except ValueError:
+        return None
+    if not path.is_file():
+        return None
+    return path
+
+
+def iter_workspace_items() -> list[tuple[str, str, list[dict[str, Any]]]]:
+    """Все сохранённые строки поставок: id, название, items. Для подсказки из архива."""
+    init_history_db()
+    found: list[tuple[str, str, list[dict[str, Any]]]] = []
+    with _db() as conn:
+        rows = conn.execute("SELECT id, title FROM shipments").fetchall()
+    for row in rows:
+        sid = str(row["id"])
+        path = _workspace_path(sid)
+        if not path.is_file():
+            continue
+        try:
+            if path.stat().st_size > 8_000_000:
+                continue
+            workspace = _read_json(path)
+        except (OSError, json.JSONDecodeError):
+            continue
+        items = workspace.get("items") if isinstance(workspace, dict) else None
+        if not isinstance(items, list):
+            continue
+        found.append((sid, str(row["title"] or ""), [item for item in items if isinstance(item, dict)]))
+    return found
 
 
 def rename_shipment(shipment_id: str, title: str) -> dict[str, Any] | None:

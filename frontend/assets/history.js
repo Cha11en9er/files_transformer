@@ -6,6 +6,7 @@ const PROFILE_RU = {
 const state = {
   allItems: [],
   totalBytes: 0,
+  firms: [],
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -127,6 +128,17 @@ function renderHistoryList() {
                 · исходники ${item.source_count || 0} (${formatBytes(item.source_bytes)})
                 · архивы ${item.export_count || 0} (${formatBytes(item.export_bytes)})
               </p>
+              <label class="history-firm">Фирма
+                <select data-history-firm>
+                  <option value="">не привязана</option>
+                  ${state.firms
+                    .map(
+                      (firm) =>
+                        `<option value="${String(firm.id).replace(/"/g, "&quot;")}"${firm.id === item.firm_id ? " selected" : ""}>${String(firm.name).replace(/</g, "&lt;")}</option>`
+                    )
+                    .join("")}
+                </select>
+              </label>
             </div>
             <div class="history-card-actions">
               <a class="btn tiny" data-history-open href="/?open_history=${encodeURIComponent(item.id)}">Открыть</a>
@@ -141,9 +153,10 @@ function renderHistoryList() {
 }
 
 async function loadHistoryList() {
-  const data = await api("/api/v1/history/");
+  const [data, firms] = await Promise.all([api("/api/v1/history/"), api("/api/v1/firms")]);
   state.allItems = data.items || [];
   state.totalBytes = data.total_bytes || 0;
+  state.firms = firms.items || [];
   renderHistoryList();
   return data;
 }
@@ -241,8 +254,28 @@ $("#history-list")?.addEventListener("click", async (e) => {
 });
 
 $("#history-list")?.addEventListener("change", async (e) => {
-  const input = e.target.closest("[data-history-rename]");
+  const firmPick = e.target.closest("[data-history-firm]");
   const card = e.target.closest(".history-card");
+  if (firmPick && card) {
+    const id = card.dataset.historyId;
+    try {
+      const saved = await api(`/api/v1/history/${encodeURIComponent(id)}/firm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firm_id: firmPick.value }),
+      });
+      const hit = state.allItems.find((row) => row.id === id);
+      if (hit) {
+        hit.firm_id = saved.firm_id || "";
+        hit.firm_name = saved.firm_name || "";
+      }
+      showToast(saved.firm_name ? `Фирма: ${saved.firm_name}` : "Фирма снята", { kind: "ok" });
+    } catch (err) {
+      showToast(`Фирма: ${humanizeClientError(err.message)}`, { kind: "error", ms: 5000 });
+    }
+    return;
+  }
+  const input = e.target.closest("[data-history-rename]");
   if (!input || !card) return;
   const id = card.dataset.historyId;
   const title = (input.value || "").trim();

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/styles.css?v=61" />
+  <link rel="stylesheet" href="/assets/styles.css?v=62" />
 </head>
 <body>
   <div class="app">
@@ -105,6 +105,46 @@
         <button type="button" class="btn danger" id="btn-scheme-delete" disabled title="Удалить выбранную схему">Удалить схему</button>
         <span class="scheme-hint">Схема запоминает скрытые, добавленные и переставленные столбцы всех вкладок.</span>
       </div>
+      <section class="desk" id="desk" hidden>
+        <div class="desk-head">
+          <h2>Фирма, ставки и курс</h2>
+          <p class="field-note">Инвойс принадлежит одной фирме. Письма клиентам выключены. Столбцы Excel эта панель не меняет.</p>
+        </div>
+        <div class="desk-grid">
+          <label>Фирма-клиент
+            <select id="desk-firm"><option value="">не привязана</option></select>
+          </label>
+          <label>Курс
+            <select id="desk-basis">
+              <option value="">не выбран</option>
+              <option value="calc">на дату расчёта</option>
+              <option value="dt">на дату ДТ</option>
+            </select>
+          </label>
+          <label>Дата курса
+            <input id="desk-rate-date" type="date" />
+          </label>
+          <p class="desk-rate" id="desk-rate-value">Курс ещё не взят</p>
+          <label>Шаблон шапки
+            <select id="desk-template"><option value="">не выбран</option></select>
+          </label>
+        </div>
+        <div class="desk-actions">
+          <button type="button" class="btn" id="desk-save">Записать фирму и курс</button>
+          <button type="button" class="btn" id="desk-review">Проверка</button>
+          <button type="button" class="btn" id="desk-rework">Доработка</button>
+          <button type="button" class="btn primary" id="desk-accept">Акцептовать</button>
+          <a class="btn" href="/reference">Справочник ставок</a>
+        </div>
+        <p class="status" id="desk-status"></p>
+        <div id="desk-lines"></div>
+        <div class="desk-permits">
+          <h3>Разрешительные</h3>
+          <p class="field-note">Скан к этой поставке. Подсказки «какой код какой документ требует» нет: такой таблицы у заказчика нет. XML и exe не принимаются.</p>
+          <input id="desk-permit-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.doc,.docx,.xls,.xlsx" />
+          <div id="desk-permits"></div>
+        </div>
+      </section>
       <p id="history-dirty" class="status history-dirty hidden" aria-live="polite"></p>
       <div id="export-result" class="status export-status" aria-live="polite"></div>
 
@@ -280,7 +320,8 @@
     </form>
   </dialog>
 
-  <script src="/assets/auth.js?v=1"></script>
-  <script src="/assets/app.js?v=81"></script>
+  <script src="/assets/auth.js?v=2"></script>
+  <script src="/assets/app.js?v=82"></script>
+  <script src="/assets/desk.js?v=1"></script>
 </body>
 </html>

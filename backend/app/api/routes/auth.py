@@ -201,4 +201,15 @@ def audit(
 ) -> dict[str, Any]:
     require_admin(request)
     items = auth_store.list_audit(login=login, query=q, date_from=date_from, date_to=date_to)
-    return {"items": items, "count": len(items)}
+    return {"items": items, "count": len(items), "keep_days": 365}
+
+
+@router.post("/audit/purge")
+def purge_audit(request: Request) -> dict[str, Any]:
+    actor = require_admin(request)
+    try:
+        deleted = auth_store.purge_audit_older_than(days=365)
+    except AuthError as exc:
+        _raise(exc)
+    auth_store.record_audit(actor, "audit_purged", detail=f"старше года: {deleted}")
+    return {"deleted": deleted, "keep_days": 365}

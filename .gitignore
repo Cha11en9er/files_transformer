@@ -12,6 +12,7 @@ backend/data/model_inputs/*
 backend/data/history/*
 !backend/data/history/.gitkeep
 backend/data/auth/
+backend/data/catalog/
 data/model_inputs/
 !data/model_inputs/.gitkeep
 data/history/

@@ -1878,3 +1878,15 @@ pre {
   font-size: 12px;
   padding: 3px 8px;
 }
+.desk { margin: 14px 0 18px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.desk-head h2 { font-size: 16px; }
+.desk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+.desk-grid label, .stack-form label, .history-firm { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.desk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.desk-line { padding: 8px 0; border-top: 1px solid var(--line); }
+.desk-line.is-bad { background: var(--yellow); padding: 8px; border-radius: 8px; }
+.desk-bad { color: #8a5a00; font-weight: 600; }
+.desk-ok { color: var(--accent); }
+.stack-form { display: grid; gap: 8px; max-width: 640px; }
+.history-firm { margin-top: 6px; max-width: 320px; }
+.history-firm select, .desk select, .desk input, .stack-form input, .stack-form textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
