@@ -36,6 +36,8 @@ def test_packing_letterhead_is_compact_and_inv_in_last_columns(tmp_path: Path) -
         "contract_no": "SM-LU2",
         "contract_date": "23/11/2018",
         "delivery_terms": "EX-WORK HANGZHOU",
+        "consignee": "OOO POLUCHATEL",
+        "director": "Ivanov",
     }
     paths = export_18233([_item()], tmp_path, header=header, shipment_title="ZFRMB26148-626-1")
     packing = next(p for p in paths if "ПАКИНГ" in p.name.upper())
@@ -44,26 +46,17 @@ def test_packing_letterhead_is_compact_and_inv_in_last_columns(tmp_path: Path) -
 
     pl = load_workbook(packing).active
     assert pl.auto_filter.ref in (None, "")
-    blob = " | ".join(str(pl.cell(r, c).value or "") for r in range(1, 12) for c in range(1, 10))
+    blob = " | ".join(str(pl.cell(r, c).value or "") for r in range(1, 16) for c in range(1, 12))
+    assert "HANGZHOU" in blob.upper()
     assert "REGIONTEKSTIL" in blob.upper()
     assert "143421" in blob
-    assert "SELLER:" not in blob.upper()
+    assert "POLUCHATEL" in blob.upper()
+    assert "ZFRMB26148-626-1" in blob
+    assert "AUG.19" in blob.upper()
     assert "MANUFACTURER" not in blob.upper()
-    assert "SPECIFICATION" not in blob.upper()
-    found_inv = False
-    found_date = False
-    for r in range(1, 12):
-        for c in range(1, 9):
-            val = str(pl.cell(r, c).value or "").upper()
-            if "INV.NO" in val:
-                found_inv = True
-                assert c == 7
-                assert str(pl.cell(r, c + 1).value) == "ZFRMB26148-626-1"
-            if val.startswith("DATE") or val.startswith("DATE /"):
-                found_date = True
-                assert c == 7
-                assert "Aug.19" in str(pl.cell(r, c + 1).value)
-    assert found_inv and found_date
+    tail = " | ".join(str(pl.cell(r, c).value or "") for r in range(1, pl.max_row + 1) for c in range(1, 4))
+    assert "219" in tail
+    assert "IVANOV" in tail.upper()
 
     header_row = next(
         r

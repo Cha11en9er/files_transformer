@@ -258,147 +258,19 @@ def _header_parties(header: dict[str, Any]) -> tuple[str, str, str, str]:
 
 
 def _write_invoice_letterhead(ws, header: dict[str, Any], cols: int) -> None:
-    header = header or {}
-    seller, seller_address, buyer, buyer_address = _header_parties(header)
-    invoice_no = header.get("invoice_no") or ""
-    date = header.get("invoice_date") or header.get("date") or ""
-    contract = header.get("contract_no") or ""
-    contract_date = header.get("contract_date") or ""
-    delivery = header.get("delivery_terms") or ""
-    if seller:
-        ws.append([seller])
-        style_letterhead_row(ws, ws.max_row, cols, company=True)
-    ws.append([])
-    split = min(7, cols)
-    pad = [None] * max(split - 2, 0)
-    ws.append([label("invoice", colon=True), *pad, invoice_no])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-    ws.append([label("date", colon=True), *pad, date])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-    ws.append([])
-    ws.append([label("the_seller", colon=True)])
-    style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([seller, *pad, label("delivery_basis")])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-    contract_line = f"{label('contract_word', colon=True)} {contract}".strip()
-    if contract_date:
-        contract_line = f"{contract_line} dd {contract_date}"
-    ws.append([f"{label('address', colon=True)} {seller_address}".strip(), *pad, contract_line])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-    ws.row_dimensions[ws.max_row].height = 36
-    spec_line = f"{bilingual('Specifications from', 'Спецификация к')} {invoice_no}".strip()
-    if date:
-        spec_line = f"{spec_line} dd {date}"
-    ws.append([None, *pad, spec_line])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-    ws.append([])
-    recipient = header.get("consignee") or header.get("recipient") or ""
-    recipient_address = header.get("consignee_address") or header.get("recipient_address") or ""
-    ws.append([label("the_buyer", colon=True), *pad, label("recipient", colon=True)])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-    ws.append([buyer, *pad, recipient])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-    ws.append([f"{label('address', colon=True)} {buyer_address}".strip(), *pad, f"{label('address', colon=True)} {recipient_address}".strip()])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-    ws.row_dimensions[ws.max_row].height = 36
-    if delivery:
-        ws.append([f"{label('delivery', colon=True)} {delivery}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    payment = header.get("payment_terms") or ""
-    if payment:
-        ws.append([f"{label('payment', colon=True)} {payment}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([])
+    from app.services.document_frame import write_document_frame
 
+    write_document_frame(ws, "invoice", header, cols)
 
 def _write_packing_letterhead(ws, header: dict[str, Any], cols: int) -> None:
-    header = header or {}
-    seller, seller_address, buyer, buyer_address = _header_parties(header)
-    invoice_no = header.get("invoice_no") or ""
-    date = header.get("invoice_date") or header.get("date") or ""
-    contract = header.get("contract_no") or ""
-    contract_date = header.get("contract_date") or ""
-    delivery = header.get("delivery_terms") or ""
-    container = header.get("container_no") or header.get("container") or ""
-    if seller:
-        ws.append([seller])
-        style_letterhead_row(ws, ws.max_row, cols, company=True)
-    ws.append([label("packing")])
-    style_letterhead_row(ws, ws.max_row, cols, title=True)
-    ws.append([f"{bilingual('To invoice', 'К инвойсу')}: {invoice_no}".strip()])
-    style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([f"{label('date', colon=True)} {date}".strip()])
-    style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([])
-    split = min(5, cols)
-    recipient = header.get("consignee") or header.get("recipient") or ""
-    recipient_address = header.get("consignee_address") or header.get("recipient_address") or ""
-    ws.append([label("the_seller", colon=True), None, label("the_buyer", colon=True), None, label("recipient", colon=True)])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-    ws.append([seller, None, buyer, None, recipient])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-    ws.append(
-        [
-            f"{label('address', colon=True)} {seller_address}".strip(),
-            None,
-            f"{label('address', colon=True)} {buyer_address}".strip(),
-            None,
-            f"{label('address', colon=True)} {recipient_address}".strip(),
-        ]
-    )
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-    ws.row_dimensions[ws.max_row].height = 48
-    contract_line = f"{label('contract_word', colon=True)} {contract}".strip()
-    if contract_date:
-        contract_line = f"{contract_line} dd {contract_date}"
-    ws.append([contract_line])
-    style_letterhead_row(ws, ws.max_row, cols)
-    if container:
-        ws.append([f"{label('container', colon=True)} {container}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    if delivery:
-        ws.append([f"{label('delivery', colon=True)} {delivery}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    payment = header.get("payment_terms") or ""
-    if payment:
-        ws.append([f"{label('payment', colon=True)} {payment}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([])
+    from app.services.document_frame import write_document_frame
 
+    write_document_frame(ws, "packing", header, cols)
 
 def _write_spec_letterhead(ws, header: dict[str, Any], cols: int) -> None:
-    header = header or {}
-    invoice_no = header.get("invoice_no") or ""
-    contract = header.get("contract_no") or ""
-    contract_date = header.get("contract_date") or ""
-    date = header.get("invoice_date") or header.get("date") or ""
-    buyer = header.get("buyer") or ""
-    seller = header.get("seller") or ""
-    ws.append([f"{bilingual('Annex No.', 'Приложение №')} {invoice_no}".strip()])
-    style_letterhead_row(ws, ws.max_row, cols, title=True)
-    contract_line = f"{bilingual('To the contract No.', 'к контракту №')} {contract}".strip()
-    if contract_date:
-        contract_line = f"{contract_line} {bilingual('dated', 'от')} {contract_date}"
-    ws.append([contract_line])
-    style_letterhead_row(ws, ws.max_row, cols)
-    if date:
-        ws.append([date])
-        style_letterhead_row(ws, ws.max_row, cols)
-    if buyer or seller:
-        ws.append([f"{buyer} / {seller}".strip(" /")])
-        style_letterhead_row(ws, ws.max_row, cols)
-        ws.row_dimensions[ws.max_row].height = 36
-    ws.append(
-        [
-            bilingual(
-                "1. The Seller sells, the Buyer buys, and the Recipient accepts the goods according to the following specification:",
-                "1. Продавец продает, Покупатель покупает, а Получатель принимает товар согласно следующей спецификации:",
-            )
-        ]
-    )
-    style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([])
+    from app.services.document_frame import write_document_frame
 
+    write_document_frame(ws, "specification", header, cols)
 
 def invoice_headers(ccy: str) -> list[str]:
     # Порядок как в «Артикул»: №, артикул, фирма, наименование, ТН ВЭД, страна, цена, сумма, нетто…
@@ -862,16 +734,21 @@ def export_tsd_book(
     wb = Workbook()
     ws = wb.active
     ws.title = "Invoice Инвойс"
+    from app.services.document_frame import write_document_footer
+
     _write_invoice_letterhead(ws, header, len(inv_h))
     _append_table(ws, inv_h, inv_r)
+    write_document_footer(ws, header, items, len(inv_h))
 
     ws_pl = wb.create_sheet("Packing Пакинг")
     _write_packing_letterhead(ws_pl, header, len(pl_h))
     _append_table(ws_pl, pl_h, pl_r)
+    write_document_footer(ws_pl, header, items, len(pl_h))
 
     ws_spec = wb.create_sheet("Specification Спецификация")
     _write_spec_letterhead(ws_spec, header, len(spec_h))
     _append_table(ws_spec, spec_h, spec_r)
+    write_document_footer(ws_spec, header, items, len(spec_h))
 
     unfreeze_workbook(wb)
     output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -11,13 +11,13 @@ from pathlib import Path
 from typing import Any
 
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font
+from openpyxl.styles import Font
 
 from app.parsing.header_extract import (
     currency_from_sources,
     export_header_fields,
 )
-from app.services.bilingual import bilingual, label
+from app.services.document_frame import write_document_footer, write_document_frame
 from app.services.column_layout import (
     BEIJING_INVOICE_KEYS,
     BEIJING_PACKING_KEYS,
@@ -52,11 +52,8 @@ from app.services.export_beijing import (
 )
 from app.services.export_tsd import export_tsd_book, is_tsd_layout, tsd_preview
 from app.services.export_style import (
-    merge_row,
     safe_export_stem,
     style_data_table,
-    style_letterhead_row,
-    style_split_letterhead,
     unfreeze_workbook,
 )
 
@@ -227,156 +224,24 @@ def build_export_preview(
     }
 
 
-def _pad_row(cols: int, *pairs: tuple[int, Any]) -> list[Any]:
-    row: list[Any] = [None] * max(cols, 1)
-    for idx, value in pairs:
-        if 1 <= idx <= len(row):
-            row[idx - 1] = value
-    return row
-
-
-def _append_right_pair(ws, left: Any, label: str, value: Any, cols: int) -> None:
-    """Left text + label/value in the last two table columns (INV.NO / DATE)."""
-    row = [None] * max(cols, 1)
-    row[0] = left
-    if cols >= 2:
-        row[cols - 2] = label
-        row[cols - 1] = value
-    ws.append(row)
-    if cols >= 4:
-        merge_row(ws, ws.max_row, 1, cols - 2)
-    ws.cell(ws.max_row, 1).alignment = Alignment(wrap_text=True, vertical="center")
-
-
 def _write_letterhead(ws, kind: str, header: dict[str, Any] | None, cols: int = 10) -> None:
-    header = header or {}
-    seller = header.get("seller") or ""
-    buyer = header.get("buyer") or ""
-    contract = header.get("contract_no") or ""
-    contract_date = header.get("contract_date") or ""
-    invoice_no = header.get("invoice_no") or ""
-    date = header.get("invoice_date") or header.get("date") or ""
-    delivery = header.get("delivery_terms") or ""
-    payment = header.get("payment_terms") or ""
-    manufacturer = header.get("manufacturer") or ""
-    buyer_address = header.get("buyer_address") or ""
-    seller_address = header.get("seller_address") or ""
-    warehouse = header.get("warehouse_address") or ""
-    delivery_date = header.get("delivery_date") or ""
-    title = {
-        "invoice": bilingual("INVOICE", "ИНВОЙС"),
-        "packing": bilingual("PACKING LIST", "УПАКОВОЧНЫЙ ЛИСТ"),
-        "specification": bilingual("SPECIFICATION", "СПЕЦИФИКАЦИЯ"),
-    }.get(kind, kind.upper())
-    if seller:
-        ws.append([seller])
-        style_letterhead_row(ws, ws.max_row, cols, company=True)
-    if seller_address and kind != "packing":
-        ws.append([seller_address])
-        style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([])
-    if kind == "specification":
-        spec_title = f"{bilingual('SPECIFICATION', 'СПЕЦИФИКАЦИЯ')} №{invoice_no}".strip()
-        if date:
-            spec_title = f"{spec_title} dd {date}"
-        ws.append([spec_title])
-        style_letterhead_row(ws, ws.max_row, cols, title=True)
-    else:
-        ws.append([title])
-        style_letterhead_row(ws, ws.max_row, cols, title=True)
-    ws.append([])
-    if kind == "packing":
-        _write_packing_letterhead(ws, header, cols)
-        return
-    split = min(6, cols)
-    if contract:
-        dated = f" dd {contract_date}" if contract_date else ""
-        ws.append([f"{label('contract_word')} №：{contract}{dated}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([label("buyer", colon=True), None, None, None, None, label("seller", colon=True)])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-    ws.append([buyer, None, None, None, None, seller])
-    style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-    if buyer_address or seller_address:
-        ws.append([label("address", colon=True), None, None, None, None, label("address", colon=True)])
-        style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-        ws.append([buyer_address, None, None, None, None, seller_address])
-        style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-        ws.row_dimensions[ws.max_row].height = 36
-    if warehouse:
-        ws.append([None, None, None, None, None, label("warehouse", colon=True)])
-        style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-        ws.append([None, None, None, None, None, warehouse])
-        style_split_letterhead(ws, ws.max_row, cols, split_at=split, bold=False)
-    if payment:
-        ws.append([f"{label('payment', colon=True)} {payment}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    if delivery:
-        ws.append([f"{label('delivery', colon=True)} {delivery}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    if delivery_date:
-        ws.append([f"{label('delivery_date', colon=True)} {delivery_date}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    if manufacturer:
-        ws.append([f"{label('manufacturer', colon=True)} {manufacturer}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([])
-    if kind == "specification":
-        spec_row = _pad_row(
-            cols,
-            (1, f"{label('invoice_no', colon=True)}"),
-            (2, invoice_no),
-            (cols - 1, f"{label('date', colon=True)}"),
-            (cols, date),
-        )
-        ws.append(spec_row)
-    else:
-        spec_no = f"{bilingual('SPECIFICATION', 'СПЕЦИФИКАЦИЯ')} № {invoice_no}".strip()
-        if date:
-            spec_no = f"{spec_no} {date}"
-        ws.append([spec_no])
-        style_letterhead_row(ws, ws.max_row, cols)
-        left_incoterm = delivery or ""
-        contract_line = f"{label('contract')} {contract}".strip()
-        if contract_date:
-            contract_line = f"{contract_line} dd {contract_date}".strip()
-        _append_right_pair(ws, left_incoterm, label("inv_no"), invoice_no, cols)
-        _append_right_pair(ws, contract_line, label("date", colon=True), date, cols)
-    ws.append([])
+    write_document_frame(ws, kind, header, cols)
 
 
-def _write_packing_letterhead(ws, header: dict[str, Any], cols: int) -> None:
-    """Packing keeps the compact source block: one Buyer cell, INV.NO in last columns."""
-    buyer = header.get("buyer") or ""
-    buyer_address = header.get("buyer_address") or ""
-    invoice_no = header.get("invoice_no") or ""
-    date = header.get("invoice_date") or header.get("date") or ""
-    contract = header.get("contract_no") or ""
-    contract_date = header.get("contract_date") or ""
-    delivery = header.get("delivery_terms") or ""
-    block = buyer
-    if buyer_address:
-        block = f"{buyer}\n{buyer_address}" if buyer else buyer_address
-    if block:
-        low = str(block).lower()
-        prefix = "" if low.startswith("buyer") or low.startswith("покупател") else f"{label('buyer', colon=True)} "
-        ws.append([f"{prefix}{block}"])
-        style_letterhead_row(ws, ws.max_row, cols)
-        ws.row_dimensions[ws.max_row].height = 48
-    contract_line = f"{label('contract')} {contract}".strip() if contract else ""
-    if contract and contract_date:
-        contract_line = f"{label('contract')} {contract} dd {contract_date}"
-    _append_right_pair(ws, delivery, label("inv_no"), invoice_no, cols)
-    _append_right_pair(ws, contract_line, label("date", colon=True), date, cols)
-    ws.append([])
-
-
-def _save_simple_book(path: Path, title: str, headers: list[str], rows: list[list[Any]], header: dict[str, Any] | None = None) -> Path:
+def _save_simple_book(
+    path: Path,
+    title: str,
+    headers: list[str],
+    rows: list[list[Any]],
+    header: dict[str, Any] | None = None,
+    items: list[dict[str, Any]] | None = None,
+) -> Path:
     wb = Workbook()
     ws = wb.active
     ws.title = title[:31] or "Sheet1"
     _write_letterhead(ws, title, header, cols=max(len(headers), 1))
-    header_row = ws.max_row + 1
+    # Пустая строка-разделитель не всегда попадает в max_row, шапка таблицы тогда красится не туда.
+    header_row = ws._current_row + 1
     _write_sheet(ws, headers, rows)
     for row in ws.iter_rows(min_row=ws.max_row - len(rows), max_row=ws.max_row, min_col=1, max_col=len(headers)):
         for cell in row:
@@ -394,6 +259,7 @@ def _save_simple_book(path: Path, title: str, headers: list[str], rows: list[lis
         headers=headers,
         width_range=(10, 15),
     )
+    write_document_footer(ws, header, items, len(headers))
     unfreeze_workbook(wb)
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
@@ -460,6 +326,7 @@ def export_18233(
                 headers,
                 rows,
                 header=header,
+                items=products,
             )
         )
     return paths

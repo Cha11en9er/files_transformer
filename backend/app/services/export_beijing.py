@@ -418,88 +418,15 @@ def description_rows(items: list[dict[str, Any]], header: dict[str, Any] | None)
 
 
 def _write_letterhead(ws, kind: str, header: dict[str, Any] | None, cols: int) -> None:
-    header = header or {}
-    seller = header.get("seller") or ""
-    address = header.get("seller_address") or ""
-    buyer = header.get("buyer") or ""
-    buyer_address = header.get("buyer_address") or ""
-    contract = header.get("contract_no") or ""
-    invoice_no = header.get("invoice_no") or ""
-    date = header.get("invoice_date") or header.get("date") or ""
-    container = header.get("container_no") or header.get("container") or ""
-    consignee = header.get("consignee") or header.get("recipient") or ""
-    consignee_address = header.get("consignee_address") or ""
-    delivery = header.get("delivery_terms") or ""
-    payment = header.get("payment_terms") or ""
-    manufacturer = header.get("manufacturer") or ""
-    if " / " in str(manufacturer) or is_factory_list(manufacturer):
-        manufacturer = ""
-    if seller:
-        ws.append([seller])
-        style_letterhead_row(ws, ws.max_row, cols, company=True)
-    if address:
-        ws.append([address])
-        style_letterhead_row(ws, ws.max_row, cols)
-    if seller or address:
-        ws.append([])
-    if kind == "specification":
-        ws.append([f"{label('specification')} №: {invoice_no} dated {date}".strip()])
-        style_letterhead_row(ws, ws.max_row, cols, title=True)
-        ws.append([f"{label('to_contract')}: {contract}".strip()])
-        style_letterhead_row(ws, ws.max_row, cols)
-    elif kind == "description":
-        ws.append([f"{label('description')} №: {invoice_no} dated {date}".strip()])
-        style_letterhead_row(ws, ws.max_row, cols, title=True)
-        ws.append([f"{label('to_contract')}: {contract}".strip()])
-        style_letterhead_row(ws, ws.max_row, cols)
-    else:
-        title = label("commercial_invoice") if kind == "invoice" else label("packing")
-        ws.append([title])
-        style_letterhead_row(ws, ws.max_row, cols, title=True)
-        split = min(6, cols)
-        pad = [None] * max(split - 2, 0)
-        ws.append([f"{label('buyer', colon=True)} {buyer}", *pad, f"{label('contract', colon=True)} {contract}"])
-        style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-        ws.append([f"{label('add', colon=True)} {buyer_address}", *pad, f"{label('invoice_no', colon=True)} {invoice_no}"])
-        style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-        ws.append([None, *pad, f"{label('invoice_date', colon=True)} {date}"])
-        style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-        if container:
-            ws.append([None, *pad, f"{label('container', colon=True)} {container}"])
-            style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-        if consignee or consignee_address:
-            ws.append([f"{label('recipient', colon=True)} {consignee}", *pad, f"{label('add', colon=True)} {consignee_address}"])
-            style_split_letterhead(ws, ws.max_row, cols, split_at=split)
-        if delivery:
-            ws.append([f"{label('delivery', colon=True)} {delivery}"])
-            style_letterhead_row(ws, ws.max_row, cols)
-        if payment:
-            ws.append([f"{label('payment', colon=True)} {payment}"])
-            style_letterhead_row(ws, ws.max_row, cols)
-        if manufacturer:
-            ws.append([f"{label('manufacturer', colon=True)} {manufacturer}"])
-            style_letterhead_row(ws, ws.max_row, cols)
-    if kind == "specification":
-        if buyer:
-            ws.append([f"{label('buyer', colon=True)} {buyer}"])
-            style_letterhead_row(ws, ws.max_row, cols)
-        if delivery:
-            ws.append([f"{label('delivery', colon=True)} {delivery}"])
-            style_letterhead_row(ws, ws.max_row, cols)
-        if payment:
-            ws.append([f"{label('payment', colon=True)} {payment}"])
-            style_letterhead_row(ws, ws.max_row, cols)
-    ws.append([])
+    from app.services.document_frame import write_document_frame
+
+    write_document_frame(ws, kind, header, cols)
 
 
 def _write_under_table(ws, header: dict[str, Any] | None, cols: int) -> None:
-    """Текст под таблицей: базис, оплата, банк. Это не товарная строка."""
+    """Банк под таблицей, если он отдельным полем. Базис и оплата уже в шапке."""
     header = header or {}
     chunks = []
-    if header.get("delivery_terms"):
-        chunks.append(f"{label('delivery', colon=True)} {header['delivery_terms']}")
-    if header.get("payment_terms"):
-        chunks.append(f"{label('payment', colon=True)} {header['payment_terms']}")
     if header.get("bank"):
         chunks.append(f"{label('bank', colon=True)} {header['bank']}")
     if not chunks:
@@ -595,6 +522,9 @@ def export_beijing_book(
         item_spans=inv_spans,
         identity_cols=key_cols(inv_keys, ("no", "hs_code", "description", "article")),
     )
+    from app.services.document_frame import write_document_footer
+
+    write_document_footer(ws, header, items, len(inv_h))
     _write_under_table(ws, header, len(inv_h))
 
     ws_pl = wb.create_sheet("Packing list")
@@ -612,6 +542,7 @@ def export_beijing_book(
         identity_cols=key_cols(pl_keys, ("no", "description", "article")),
         pack_cols=key_cols(pl_keys, ("measurement", "gross_weight", "net_weight", "packages", "volume")),
     )
+    write_document_footer(ws_pl, header, items, len(pl_h))
     _write_under_table(ws_pl, header, len(pl_h))
 
     ws_spec = wb.create_sheet("Specification")
@@ -629,6 +560,7 @@ def export_beijing_book(
         identity_cols=key_cols(spec_keys, ("no", "article", "description", "hs_code")),
         pack_cols=key_cols(spec_keys, ("packages", "net_weight", "gross_weight")),
     )
+    write_document_footer(ws_spec, header, items, len(spec_h))
     _write_under_table(ws_spec, header, len(spec_h))
 
     ws_desc = wb.create_sheet("описание")
@@ -642,6 +574,7 @@ def export_beijing_book(
     )
     _write_letterhead(ws_desc, "description", header, len(desc_h))
     _append_table(ws_desc, desc_h, desc_rows)
+    write_document_footer(ws_desc, header, items, len(desc_h))
     _write_under_table(ws_desc, header, len(desc_h))
 
     unfreeze_workbook(wb)
