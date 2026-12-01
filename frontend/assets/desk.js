@@ -71,6 +71,12 @@
     const labels = { review: "проверка", rework: "доработка", accepted: "акцептован" };
     const problems = review && review.problem_count ? `, замечаний ${review.problem_count}` : "";
     setStatus(`Статус: ${labels[status] || "не отмечен"}${problems}`);
+    const buttons = { review: "#desk-review", rework: "#desk-rework", accepted: "#desk-accept" };
+    Object.entries(buttons).forEach(([key, selector]) => {
+      const button = $(selector);
+      if (!button) return;
+      button.setAttribute("aria-pressed", status === key ? "true" : "false");
+    });
   }
 
   function paintLines(review) {

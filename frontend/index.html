@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/styles.css?v=62" />
+  <link rel="stylesheet" href="/assets/styles.css?v=63" />
 </head>
 <body>
   <div class="app">
@@ -131,9 +131,9 @@
         </div>
         <div class="desk-actions">
           <button type="button" class="btn" id="desk-save">Записать фирму и курс</button>
-          <button type="button" class="btn" id="desk-review">Проверка</button>
-          <button type="button" class="btn" id="desk-rework">Доработка</button>
-          <button type="button" class="btn primary" id="desk-accept">Акцептовать</button>
+          <button type="button" class="btn desk-status-btn" id="desk-review" aria-pressed="false">Проверка</button>
+          <button type="button" class="btn desk-status-btn" id="desk-rework" aria-pressed="false">Доработка</button>
+          <button type="button" class="btn desk-status-btn" id="desk-accept" aria-pressed="false">Акцептовать</button>
           <a class="btn" href="/reference">Справочник ставок</a>
         </div>
         <p class="status" id="desk-status"></p>
@@ -322,6 +322,6 @@
 
   <script src="/assets/auth.js?v=2"></script>
   <script src="/assets/app.js?v=82"></script>
-  <script src="/assets/desk.js?v=1"></script>
+  <script src="/assets/desk.js?v=2"></script>
 </body>
 </html>

@@ -1883,6 +1883,14 @@ pre {
 .desk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
 .desk-grid label, .stack-form label, .history-firm { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .desk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.desk-actions .desk-status-btn[aria-pressed="true"],
+.desk-actions .desk-status-btn[aria-pressed="true"]:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--accent);
+}
 .desk-line { padding: 8px 0; border-top: 1px solid var(--line); }
 .desk-line.is-bad { background: var(--yellow); padding: 8px; border-radius: 8px; }
 .desk-bad { color: #8a5a00; font-weight: 600; }
