@@ -74,6 +74,14 @@
       ref.textContent = "Справочники";
       slot.insertBefore(ref, chip);
     }
+    if (!document.getElementById("nav-tnved")) {
+      const draft = document.createElement("a");
+      draft.id = "nav-tnved";
+      draft.className = "btn";
+      draft.href = "/tnved";
+      draft.textContent = "Черновик ставок";
+      slot.insertBefore(draft, chip);
+    }
     document.body.dataset.role = user.role || "worker";
   }
 

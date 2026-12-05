@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Черновик ставок</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=63" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div>
+        <p class="brand">Таможенные документы</p>
+        <h1>Черновик ставок</h1>
+      </div>
+      <div class="top-actions">
+        <a class="btn" href="/reference">Справочники</a>
+        <a class="btn" href="/">К рабочему месту</a>
+      </div>
+    </header>
+    <section class="panel">
+      <p class="hint" id="tnved-note"></p>
+      <label>Найти <input id="tnved-q" autocomplete="off" /></label>
+      <div class="table-wrap">
+        <table class="preview-table" id="tnved-table">
+          <thead>
+            <tr>
+              <th>Группа</th>
+              <th>Позиция</th>
+              <th>Код</th>
+              <th>Наименование</th>
+              <th>Пошлина</th>
+              <th>В тарифе</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <script src="/assets/auth.js?v=3"></script>
+  <script src="/assets/tnved.js?v=1"></script>
+</body>
+</html>

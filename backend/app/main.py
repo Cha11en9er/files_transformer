@@ -135,6 +135,17 @@ def create_app() -> FastAPI:
         def reference_page(request: Request):
             return _gate(request, "reference.html")
 
+        @app.get("/tnved")
+        def tnved_page(request: Request):
+            return _gate(request, "tnved.html")
+
+        @app.get("/api/v1/tnved-draft")
+        def tnved_draft() -> FileResponse:
+            return FileResponse(
+                Path(__file__).resolve().parent / "data" / "tnved_draft.json",
+                media_type="application/json",
+            )
+
     return app
 
 
